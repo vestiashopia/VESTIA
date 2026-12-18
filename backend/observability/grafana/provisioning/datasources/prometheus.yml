@@ -1,0 +1,45 @@
+apiVersion: 1
+datasources:
+  # Métriques : scrape direct des services + métriques OTLP reçues par le collector
+  - name: Prometheus
+    uid: prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+
+  # Logs : envoyés par les services au collector (OTLP), stockés dans Loki
+  - name: Loki
+    uid: loki
+    type: loki
+    access: proxy
+    url: http://loki:3100
+    jsonData:
+      maxLines: 1000
+      # Un log contenant un trace_id ouvre la trace correspondante dans Jaeger
+      derivedFields:
+        - name: TraceID
+          matcherType: label
+          matcherRegex: trace_id
+          datasourceUid: jaeger
+          url: '$${__value.raw}'
+          urlDisplayLabel: Voir la trace dans Jaeger
+
+  # Traces : envoyées par les services au collector (OTLP), stockées dans Jaeger
+  - name: Jaeger
+    uid: jaeger
+    type: jaeger
+    access: proxy
+    url: http://jaeger:16686
+    jsonData:
+      # Depuis un span : « Logs for this span » ouvre les logs Loki de la même requête
+      tracesToLogsV2:
+        datasourceUid: loki
+        spanStartTimeShift: -5m
+        spanEndTimeShift: 5m
+        filterByTraceID: false
+        filterBySpanID: false
+        customQuery: true
+        query: '{service_name="$${__span.tags["service.name"]}"} | trace_id="$${__trace.traceId}"'
+      nodeGraph:
+        enabled: true

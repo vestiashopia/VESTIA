@@ -1,0 +1,11 @@
+{
+  "title": "VESTIA — Fashion that fits you",
+  "description": "Shop premium contemporary fashion, explore curated collections, and preview outfits with a clearly labeled simulated AI virtual try-on before adding them to your cart.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}

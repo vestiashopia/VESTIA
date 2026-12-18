@@ -1,0 +1,96 @@
+{
+    "documents": 200000,
+    "runs": 15,
+    "before": [
+        {
+            "query": "Q1 liste complète (API actuelle)",
+            "config": "avant",
+            "median_ms": 7841,
+            "server_ms": 561,
+            "docs_examined": 200000,
+            "keys_examined": 200000,
+            "returned": 180151,
+            "in_memory_sort": false,
+            "payload_kb": 129190
+        },
+        {
+            "query": "Q2 page 1 (24 produits)",
+            "config": "avant",
+            "median_ms": 3,
+            "server_ms": 1,
+            "docs_examined": 25,
+            "keys_examined": 25,
+            "returned": 24,
+            "in_memory_sort": false,
+            "payload_kb": 17
+        },
+        {
+            "query": "Q3 page 200 (skip 4800)",
+            "config": "avant",
+            "median_ms": 19,
+            "server_ms": 33,
+            "docs_examined": 5339,
+            "keys_examined": 5339,
+            "returned": 24,
+            "in_memory_sort": false,
+            "payload_kb": 17
+        },
+        {
+            "query": "Q4 fiche produit",
+            "config": "avant",
+            "median_ms": 1,
+            "server_ms": 0,
+            "docs_examined": 1,
+            "keys_examined": 1,
+            "returned": 1,
+            "in_memory_sort": false,
+            "payload_kb": 1
+        }
+    ],
+    "after": [
+        {
+            "query": "Q1 liste complète (API actuelle)",
+            "config": "après",
+            "median_ms": 5838,
+            "server_ms": 651,
+            "docs_examined": 180151,
+            "keys_examined": 180151,
+            "returned": 180151,
+            "in_memory_sort": false,
+            "payload_kb": 129190
+        },
+        {
+            "query": "Q2 page 1 (24 produits)",
+            "config": "après",
+            "median_ms": 3,
+            "server_ms": 0,
+            "docs_examined": 24,
+            "keys_examined": 24,
+            "returned": 24,
+            "in_memory_sort": false,
+            "payload_kb": 17
+        },
+        {
+            "query": "Q3 page 200 (skip 4800)",
+            "config": "après",
+            "median_ms": 7,
+            "server_ms": 17,
+            "docs_examined": 24,
+            "keys_examined": 4824,
+            "returned": 24,
+            "in_memory_sort": false,
+            "payload_kb": 17
+        },
+        {
+            "query": "Q4 fiche produit",
+            "config": "après",
+            "median_ms": 2,
+            "server_ms": 0,
+            "docs_examined": 1,
+            "keys_examined": 1,
+            "returned": 1,
+            "in_memory_sort": false,
+            "payload_kb": 1
+        }
+    ]
+}

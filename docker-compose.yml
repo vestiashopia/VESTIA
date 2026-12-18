@@ -1,0 +1,669 @@
+# ── Télémétrie OpenTelemetry commune à tous les services applicatifs ──────────
+# Chaque service envoie traces, métriques et logs au collector (OTLP/HTTP), qui les
+# redistribue vers Jaeger, Prometheus et Loki (backend/observability/otel-collector).
+x-otel-env: &otel-env
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+  OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+  OTEL_TRACES_EXPORTER: otlp
+  OTEL_METRICS_EXPORTER: otlp
+  OTEL_LOGS_EXPORTER: otlp
+  OTEL_METRIC_EXPORT_INTERVAL: "15000"
+  OTEL_RESOURCE_ATTRIBUTES: service.namespace=vestia
+  # Python : les logs (module logging) partent en OTLP via opentelemetry-instrumentation-logging,
+  # avec trace_id / span_id (corrélation logs ↔ traces dans Grafana)
+  OTEL_PYTHON_LOG_CORRELATION: "true"
+  OTEL_PYTHON_EXCLUDED_URLS: "health,metrics"
+  # Même nom de métrique HTTP pour Python et Java : http.server.request.duration (secondes)
+  OTEL_SEMCONV_STABILITY_OPT_IN: http
+
+# ── Mémoire des services Java (Spring Boot + agent OpenTelemetry) ─────────────
+# Sans limite, chaque JVM réserve jusqu'à 25 % de la RAM de Docker (≈ 1 Go) : avec 3 services
+# Java, la VM de 4 Go passe en swap. Heap plafonné, GC série et compilation JIT niveau 1 :
+# ≈ 300 Mo par service et démarrage moins gourmand en CPU (adapté à la démo).
+# JDK_JAVA_OPTIONS est lu par la commande java ; JAVA_TOOL_OPTIONS (Dockerfile) charge l'agent.
+x-jvm-opts: &jvm-opts "-Xms64m -Xmx224m -XX:MaxMetaspaceSize=192m -XX:ReservedCodeCacheSize=48m -Xss512k -XX:+UseSerialGC -XX:TieredStopAtLevel=1"
+
+services:
+  ai-tryon-service:
+    build: ./backend/services/ai-tryon-service
+    restart: unless-stopped
+    environment:
+      <<: *otel-env
+      OTEL_SERVICE_NAME: ai-tryon-service
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_IMAGE_MODEL: ${GEMINI_IMAGE_MODEL:-gemini-2.5-flash-image}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8086/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    networks: [vestia]
+
+  recommendation-service:
+    build: ./backend/services/recommendation-service
+    restart: unless-stopped
+    environment:
+      <<: *otel-env
+      OTEL_SERVICE_NAME: recommendation-service
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8089/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    networks: [vestia]
+
+
+  # ═══════════════════════════════════════════════════════════════
+  #                    API GATEWAY (Nginx)
+  #           Point d'entrée unique — port 8080
+  # ═══════════════════════════════════════════════════════════════
+  api-gateway:
+    image: nginx:alpine
+    container_name: vestia-gateway
+    restart: unless-stopped
+    ports:
+      - "${GATEWAY_PORT:-8080}:80"
+    volumes:
+      - ./backend/gateway/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./produits-photos:/usr/share/nginx/produits-photos:ro
+    depends_on:
+      - auth-service
+      - catalog-service
+      - stock-service
+      - orders-service
+      - payment-service
+      - notification-service
+      - ai-tryon-service
+      - recommendation-service
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+    networks:
+      - vestia
+
+  # ═══════════════════════════════════════════════════════════════
+  #                 M I C R O S E R V I C E S
+  # ═══════════════════════════════════════════════════════════════
+
+  # ── Auth (Spring Boot) ──────────────────
+  auth-service:
+    build:
+      context: ./backend/services/auth-service
+    container_name: vestia-auth
+    restart: unless-stopped
+    mem_limit: 640m
+    environment:
+      <<: *otel-env
+      OTEL_SERVICE_NAME: auth-service
+      JDK_JAVA_OPTIONS: *jvm-opts
+      SERVER_PORT: "8081"
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      ADMIN_RESET_PASSWORD_ON_STARTUP: ${ADMIN_RESET_PASSWORD_ON_STARTUP:-false}
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL in .env}
+      JWT_ISSUER: ${JWT_ISSUER:-vestia-auth}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://127.0.0.1:8081/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    expose:
+      - "8081"
+    networks:
+      - vestia
+
+  # ── Catalogue (Spring Boot + MongoDB) ───
+  catalog-service:
+    build:
+      context: ./backend/services/catalog-service
+    container_name: vestia-catalog
+    restart: unless-stopped
+    mem_limit: 640m
+    environment:
+      <<: *otel-env
+      OTEL_SERVICE_NAME: catalog-service
+      JDK_JAVA_OPTIONS: *jvm-opts
+      SERVER_PORT: "8082"
+      MONGODB_URI: ${MONGODB_URI:-mongodb://host.docker.internal:27017/vestia_catalog}
+      JWT_ISSUER: ${JWT_ISSUER:-vestia-auth}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://127.0.0.1:8082/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    expose:
+      - "8082"
+    networks:
+      - vestia
+
+  # ── Stock (Spring Boot) ─────────────────
+  stock-service:
+    build:
+      context: ./backend/services/stock-service
+    container_name: vestia-stock
+    depends_on:
+      - catalog-service
+    restart: unless-stopped
+    mem_limit: 640m
+    environment:
+      <<: *otel-env
+      OTEL_SERVICE_NAME: stock-service
+      JDK_JAVA_OPTIONS: *jvm-opts
+      SERVER_PORT: "8083"
+      DATABASE_URL: ${STOCK_DATABASE_URL:-${DATABASE_URL:?Set DATABASE_URL in .env}}
+      CATALOG_BASE_URL: http://catalog-service:8082
+      JWT_ISSUER: ${JWT_ISSUER:-vestia-auth}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      KAFKA_BOOTSTRAP_SERVERS: ${KAFKA_BOOTSTRAP_SERVERS:-kafka:9092}
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://127.0.0.1:8083/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    expose:
+      - "8083"
+    networks:
+      - vestia
+
+  # ── Orders / Commandes (FastAPI) ──────
+  orders-service:
+    build:
+      context: ./backend/services/orders-service
+    # pas de container_name : le service peut tourner en plusieurs réplicas (docker-compose.ha.yml)
+    depends_on:
+      - catalog-service
+      - stock-service
+      - payment-service
+    restart: unless-stopped
+    environment:
+      <<: *otel-env
+      OTEL_SERVICE_NAME: orders-service
+      DATABASE_URL: ${ORDERS_DATABASE_URL:-postgresql+asyncpg://neondb_owner:PASSWORD@host/neondb?ssl=require}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      JWT_ISSUER: ${JWT_ISSUER:-vestia-auth}
+      CATALOG_SERVICE_URL: http://catalog-service:8082
+      STOCK_SERVICE_URL: http://stock-service:8083
+      PAYMENT_SERVICE_URL: http://payment-service:8085
+      NOTIFICATION_SERVICE_URL: http://notification-service:8087
+      KAFKA_BOOTSTRAP_SERVERS: ${KAFKA_BOOTSTRAP_SERVERS:-kafka:9092}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8084/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    expose:
+      - "8084"
+    networks:
+      - vestia
+
+  # ── Payment (FastAPI) ─────────────────
+  payment-service:
+    build:
+      context: ./backend/services/payment-service
+    # pas de container_name : le service peut tourner en plusieurs réplicas (docker-compose.ha.yml)
+    restart: unless-stopped
+    environment:
+      <<: *otel-env
+      OTEL_SERVICE_NAME: payment-service
+      DATABASE_URL: ${PAYMENTS_DATABASE_URL:-postgresql+asyncpg://neondb_owner:PASSWORD@host/neondb?ssl=require}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      JWT_ISSUER: ${JWT_ISSUER:-vestia-auth}
+      ORDERS_SERVICE_URL: http://orders-service:8084
+      KAFKA_BOOTSTRAP_SERVERS: ${KAFKA_BOOTSTRAP_SERVERS:-kafka:9092}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8085/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    expose:
+      - "8085"
+    networks:
+      - vestia
+
+  # ── Notification (FastAPI) ────────────
+  notification-service:
+    build:
+      context: ./backend/services/notification-service
+    # pas de container_name : le service peut tourner en plusieurs réplicas (docker-compose.ha.yml)
+    restart: unless-stopped
+    environment:
+      <<: *otel-env
+      OTEL_SERVICE_NAME: notification-service
+      DATABASE_URL: ${NOTIFICATIONS_DATABASE_URL:-postgresql+asyncpg://neondb_owner:PASSWORD@host/neondb?ssl=require}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      JWT_ISSUER: ${JWT_ISSUER:-vestia-auth}
+      SMTP_HOST: ${SMTP_HOST:-localhost}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-noreply@vestia.com}
+      SMTP_FROM_NAME: ${SMTP_FROM_NAME:-VESTIA}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:8443}
+      ASSET_BASE_URL: http://api-gateway
+      KAFKA_BOOTSTRAP_SERVERS: ${KAFKA_BOOTSTRAP_SERVERS:-kafka:9092}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8087/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    expose:
+      - "8087"
+    networks:
+      - vestia
+
+  # ═══════════════════════════════════════════════════════════════
+  #              C O U C H E   D O N N É E S
+  # ═══════════════════════════════════════════════════════════════
+
+  # ── Zookeeper (coordination Kafka) ──────────────
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.6.0
+    container_name: vestia-zookeeper
+    restart: unless-stopped
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    expose:
+      - "2181"
+    networks:
+      - vestia
+
+  # ── Kafka (broker d'événements) ─────────────────
+  kafka:
+    image: confluentinc/cp-kafka:7.6.0
+    container_name: vestia-kafka
+    depends_on:
+      - zookeeper
+    restart: unless-stopped
+    ports:
+      - "29092:29092"
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,PLAINTEXT_HOST://localhost:29092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_HEAP_OPTS: "-Xms256m -Xmx512m"
+    healthcheck:
+      test: ["CMD", "kafka-broker-api-versions", "--bootstrap-server", "localhost:9092"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
+    expose:
+      - "9092"
+    networks:
+      - vestia
+
+  # ── Kafka Init (création des topics) ────────────
+  kafka-init:
+    image: confluentinc/cp-kafka:7.6.0
+    container_name: vestia-kafka-init
+    environment:
+      # 1 en local (1 broker) ; 3 avec docker-compose.ha.yml (3 brokers, min.insync.replicas=2)
+      KAFKA_REPLICATION_FACTOR: ${KAFKA_REPLICATION_FACTOR:-1}
+    depends_on:
+      kafka:
+        condition: service_healthy
+    restart: on-failure
+    entrypoint: ["/bin/sh", "-c"]
+    # Les guillemets gardent le script en un seul argument pour sh -c
+    # (docker compose découpe sinon la commande en mots)
+    command: |
+      "
+      set -e
+      echo 'Waiting for Kafka...'
+      cub kafka-ready -b kafka:9092 1 60
+
+      echo 'Creating topics...'
+      kafka-topics --create --if-not-exists --bootstrap-server kafka:9092 --partitions 3 --replication-factor $${KAFKA_REPLICATION_FACTOR:-1} --topic vestia.orders.events
+      kafka-topics --create --if-not-exists --bootstrap-server kafka:9092 --partitions 3 --replication-factor $${KAFKA_REPLICATION_FACTOR:-1} --topic vestia.payments.events
+      kafka-topics --create --if-not-exists --bootstrap-server kafka:9092 --partitions 3 --replication-factor $${KAFKA_REPLICATION_FACTOR:-1} --topic vestia.stock.events
+      kafka-topics --create --if-not-exists --bootstrap-server kafka:9092 --partitions 3 --replication-factor $${KAFKA_REPLICATION_FACTOR:-1} --topic vestia.clicks.events
+      kafka-topics --create --if-not-exists --bootstrap-server kafka:9092 --partitions 3 --replication-factor $${KAFKA_REPLICATION_FACTOR:-1} --topic vestia.notifications.events
+
+      echo 'Topics created:'
+      kafka-topics --list --bootstrap-server kafka:9092
+      "
+    networks:
+      - vestia
+
+  # ── MinIO (Lakehouse S3 — 4 zones) ─────────────
+  minio:
+    # minio/minio n'est plus publié sur Docker Hub : image archivée par Bitnami
+    image: bitnamilegacy/minio:2025.7.23
+    container_name: vestia-minio
+    restart: unless-stopped
+    user: root
+    # Ports liés à 127.0.0.1 : le Lakehouse n'est pas exposé au réseau local
+    ports:
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-vestia-admin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-vestia-secret-2024}
+      MINIO_CONSOLE_PORT_NUMBER: "9001"
+      # Clé de chiffrement au repos (SSE-S3). Ne jamais la changer une fois des données écrites :
+      # les objets chiffrés deviendraient illisibles. Générer : echo "vestia-key:$(openssl rand -base64 32)"
+      MINIO_KMS_SECRET_KEY: ${MINIO_KMS_SECRET_KEY:-vestia-key:0yxvbP4tXz3Vg4lXGm6m9sXyQ3n2bW4C8Qm9Hq0fYfA=}
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://127.0.0.1:9000/minio/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    volumes:
+      - minio-data:/bitnami/minio/data
+    networks:
+      - vestia
+
+  # ── MinIO Init (création des 4 buckets) ────────
+  minio-init:
+    image: bitnamilegacy/minio-client:latest
+    container_name: vestia-minio-init
+    depends_on:
+      minio:
+        condition: service_healthy
+    restart: on-failure
+    user: root
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-vestia-admin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-vestia-secret-2024}
+      LAKEHOUSE_SPARK_ACCESS_KEY: ${LAKEHOUSE_SPARK_ACCESS_KEY:-spark-writer}
+      LAKEHOUSE_SPARK_SECRET_KEY: ${LAKEHOUSE_SPARK_SECRET_KEY:-spark-writer-secret-2024}
+      LAKEHOUSE_DASHBOARD_ACCESS_KEY: ${LAKEHOUSE_DASHBOARD_ACCESS_KEY:-dashboard-reader}
+      LAKEHOUSE_DASHBOARD_SECRET_KEY: ${LAKEHOUSE_DASHBOARD_SECRET_KEY:-dashboard-reader-secret-2024}
+      LAKEHOUSE_BRONZE_RETENTION_DAYS: ${LAKEHOUSE_BRONZE_RETENTION_DAYS:-365}
+    # Buckets chiffrés, comptes à moindre privilège, rétention : data/lakehouse/init-lakehouse.sh
+    entrypoint: ["/bin/sh", "/init/init-lakehouse.sh"]
+    volumes:
+      - ./data/lakehouse/init-lakehouse.sh:/init/init-lakehouse.sh:ro
+      - ./data/lakehouse/policies:/policies:ro
+    networks:
+      - vestia
+
+  # ── Spark Master ────────────────────────────────
+  spark-master:
+    # bitnami/spark a été retiré de Docker Hub (2025) : images conservées sous bitnamilegacy
+    image: bitnamilegacy/spark:3.5
+    container_name: vestia-spark-master
+    restart: unless-stopped
+    environment:
+      SPARK_MODE: master
+      SPARK_MASTER_HOST: spark-master
+    ports:
+      - "8088:8080"
+      - "7077:7077"
+    volumes:
+      - ./data/spark/jobs:/opt/spark-jobs
+    networks:
+      - vestia
+
+  # ── Spark Worker ────────────────────────────────
+  spark-worker:
+    image: bitnamilegacy/spark:3.5
+    container_name: vestia-spark-worker
+    depends_on:
+      - spark-master
+    restart: unless-stopped
+    environment:
+      SPARK_MODE: worker
+      SPARK_MASTER_URL: spark://spark-master:7077
+      SPARK_WORKER_MEMORY: 2G
+      SPARK_WORKER_CORES: 2
+    volumes:
+      - ./data/spark/jobs:/opt/spark-jobs
+    networks:
+      - vestia
+
+  # ── Spark Streaming (lance le pipeline Kafka → Lakehouse) ──
+  spark-streaming:
+    image: bitnamilegacy/spark:3.5
+    container_name: vestia-spark-streaming
+    depends_on:
+      spark-master:
+        condition: service_started
+      spark-worker:
+        condition: service_started
+      kafka-init:
+        condition: service_completed_successfully
+      minio-init:
+        condition: service_completed_successfully
+    restart: on-failure
+    # root : le cache Ivy des dépendances (--packages) est sur un volume nommé
+    user: root
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: ${KAFKA_BOOTSTRAP_SERVERS:-kafka:9092}
+      MINIO_ENDPOINT: http://minio:9000
+      # Compte de service spark-writer (pas le compte root MinIO)
+      MINIO_ACCESS_KEY: ${LAKEHOUSE_SPARK_ACCESS_KEY:-spark-writer}
+      MINIO_SECRET_KEY: ${LAKEHOUSE_SPARK_SECRET_KEY:-spark-writer-secret-2024}
+    command:
+      - spark-submit
+      - --master
+      - spark://spark-master:7077
+      - --packages
+      - org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.0,org.apache.hadoop:hadoop-aws:3.3.4
+      - --conf
+      - spark.jars.ivy=/opt/ivy
+      - --conf
+      - spark.driver.host=spark-streaming
+      - --conf
+      - spark.cores.max=2
+      - --conf
+      - spark.executor.memory=1g
+      - --conf
+      - spark.sql.shuffle.partitions=4
+      - /opt/spark-jobs/run_pipeline.py
+    volumes:
+      - ./data/spark/jobs:/opt/spark-jobs:ro
+      - spark-ivy:/opt/ivy
+    networks:
+      - vestia
+
+  # ── Spark Batch (job quotidien : catalogue → Bronze, Bronze → Silver compacté, Platinum) ──
+  spark-batch:
+    image: bitnamilegacy/spark:3.5
+    container_name: vestia-spark-batch
+    depends_on:
+      spark-master:
+        condition: service_started
+      minio-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    user: root
+    environment:
+      MINIO_ENDPOINT: http://minio:9000
+      MINIO_ACCESS_KEY: ${LAKEHOUSE_SPARK_ACCESS_KEY:-spark-writer}
+      MINIO_SECRET_KEY: ${LAKEHOUSE_SPARK_SECRET_KEY:-spark-writer-secret-2024}
+      CATALOG_SERVICE_URL: http://catalog-service:8082
+      LAKEHOUSE_PSEUDO_SALT: ${LAKEHOUSE_PSEUDO_SALT:-change-me-lakehouse-salt}
+      BATCH_INTERVAL_SECONDS: ${BATCH_INTERVAL_SECONDS:-86400}
+      BATCH_INITIAL_DELAY_SECONDS: ${BATCH_INITIAL_DELAY_SECONDS:-300}
+    entrypoint: ["/bin/sh", "/opt/spark-batch/batch_scheduler.sh"]
+    # Mode standard (4 Go) : le batch tourne en Spark local, une seule JVM de 768 Mo, sans
+    # prendre de mémoire au worker du streaming. Mode HA : BATCH_SPARK_MASTER=spark://spark-master:7077
+    command:
+      - --master
+      - ${BATCH_SPARK_MASTER:-local[2]}
+      - --driver-memory
+      - 768m
+      - --packages
+      - org.apache.hadoop:hadoop-aws:3.3.4
+      - --conf
+      - spark.jars.ivy=/opt/ivy
+      - --conf
+      - spark.driver.host=spark-batch
+      - --conf
+      - spark.cores.max=1
+      - --conf
+      - spark.executor.memory=768m
+    volumes:
+      - ./data/spark/jobs:/opt/spark-jobs:ro
+      - ./data/spark/batch_scheduler.sh:/opt/spark-batch/batch_scheduler.sh:ro
+      - spark-ivy:/opt/ivy
+    networks:
+      - vestia
+
+  # ── Dashboard API (FastAPI — lecture seule) ─────
+  dashboard-api:
+    build: ./data/dashboard-api
+    container_name: vestia-dashboard
+    restart: unless-stopped
+    ports:
+      - "8090:8090"
+    environment:
+      <<: *otel-env
+      OTEL_SERVICE_NAME: dashboard-api
+      MINIO_ENDPOINT: minio:9000
+      # Compte de service dashboard-reader : lecture seule de gold/platinum
+      MINIO_ACCESS_KEY: ${LAKEHOUSE_DASHBOARD_ACCESS_KEY:-dashboard-reader}
+      MINIO_SECRET_KEY: ${LAKEHOUSE_DASHBOARD_SECRET_KEY:-dashboard-reader-secret-2024}
+      KAFKA_BOOTSTRAP_SERVERS: ${KAFKA_BOOTSTRAP_SERVERS:-kafka:9092}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      JWT_ISSUER: ${JWT_ISSUER:-vestia-auth}
+    depends_on:
+      minio-init:
+        condition: service_completed_successfully
+      kafka:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8090/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    networks:
+      - vestia
+
+  # ═══════════════════════════════════════════════════════════════
+  #        O B S E R V A B I L I T É  (métriques · logs · traces)
+  # ═══════════════════════════════════════════════════════════════
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    container_name: vestia-prometheus
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=15d
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - ./backend/observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./backend/observability/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+    mem_limit: 300m
+    networks:
+      - vestia
+
+  kafka-exporter:
+    image: danielqsj/kafka-exporter:v1.8.0
+    container_name: vestia-kafka-exporter
+    restart: unless-stopped
+    command: ["--kafka.server=kafka:9092"]
+    depends_on:
+      kafka:
+        condition: service_healthy
+    networks:
+      - vestia
+
+  # Collector OpenTelemetry : reçoit l'OTLP des services, l'envoie à Prometheus / Loki / Jaeger
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.167.0
+    container_name: vestia-otel-collector
+    restart: unless-stopped
+    command: ["--config=/etc/otelcol/config.yaml"]
+    environment:
+      DEPLOYMENT_ENVIRONMENT: ${DEPLOYMENT_ENVIRONMENT:-local}
+    volumes:
+      - ./backend/observability/otel-collector/config.yaml:/etc/otelcol/config.yaml:ro
+    expose:
+      - "4317"   # OTLP gRPC
+      - "4318"   # OTLP HTTP
+      - "8889"   # métriques pour Prometheus
+    mem_limit: 200m
+    depends_on:
+      - loki
+      - jaeger
+    networks:
+      - vestia
+
+  # Loki : stockage et recherche des logs (LogQL)
+  loki:
+    image: grafana/loki:3.7.11
+    container_name: vestia-loki
+    restart: unless-stopped
+    command: ["-config.file=/etc/loki/config.yaml"]
+    volumes:
+      - ./backend/observability/loki/config.yaml:/etc/loki/config.yaml:ro
+      - loki-data:/loki
+    expose:
+      - "3100"
+    mem_limit: 256m
+    # Pas de healthcheck Docker : l'image Loki ne contient ni shell ni wget.
+    # Disponibilité vérifiée par Prometheus (job loki, alerte ServiceDown).
+    networks:
+      - vestia
+
+  # Jaeger : stockage et visualisation des traces distribuées (UI :16686)
+  jaeger:
+    # 2.20 : dernière version servant l'API HTTP /api/services, /api/traces utilisée par la
+    # source de données Jaeger de Grafana (retirée à partir de Jaeger 2.21, qui ne garde que /api/v3)
+    image: jaegertracing/jaeger:2.20.0
+    container_name: vestia-jaeger
+    restart: unless-stopped
+    command: ["--config=/etc/jaeger/config.yaml"]
+    volumes:
+      - ./backend/observability/jaeger/config.yaml:/etc/jaeger/config.yaml:ro
+    ports:
+      - "127.0.0.1:16686:16686"
+    expose:
+      - "4317"
+    mem_limit: 256m
+    networks:
+      - vestia
+
+  grafana:
+    image: grafana/grafana:11.2.0
+    container_name: vestia-grafana
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-vestia-grafana}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - ./backend/observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./backend/observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    mem_limit: 200m
+    depends_on:
+      - prometheus
+      - loki
+      - jaeger
+    networks:
+      - vestia
+
+# ═══════════════════════════════════════════════════════════════
+#  VOLUMES & NETWORK
+# ═══════════════════════════════════════════════════════════════
+volumes:
+  minio-data:
+  loki-data:
+  spark-ivy:
+
+networks:
+  vestia:
+    driver: bridge

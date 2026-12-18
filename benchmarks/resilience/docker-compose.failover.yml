@@ -1,0 +1,25 @@
+# Cluster Kafka isolé (3 brokers, même configuration que docker-compose.ha.yml)
+# utilisé uniquement par kafka_failover.sh. N'interfère pas avec la pile du projet.
+x-broker: &broker
+  image: confluentinc/cp-kafka:7.6.0
+  depends_on: [zk]
+x-env: &env
+  KAFKA_ZOOKEEPER_CONNECT: zk:2181
+  KAFKA_DEFAULT_REPLICATION_FACTOR: 3
+  KAFKA_MIN_INSYNC_REPLICAS: 2
+  KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 3
+  KAFKA_UNCLEAN_LEADER_ELECTION_ENABLE: "false"
+  KAFKA_HEAP_OPTS: "-Xms256m -Xmx384m"
+services:
+  zk:
+    image: confluentinc/cp-zookeeper:7.6.0
+    environment: {ZOOKEEPER_CLIENT_PORT: 2181}
+  k1:
+    <<: *broker
+    environment: {<<: *env, KAFKA_BROKER_ID: 1, KAFKA_ADVERTISED_LISTENERS: "PLAINTEXT://k1:9092"}
+  k2:
+    <<: *broker
+    environment: {<<: *env, KAFKA_BROKER_ID: 2, KAFKA_ADVERTISED_LISTENERS: "PLAINTEXT://k2:9092"}
+  k3:
+    <<: *broker
+    environment: {<<: *env, KAFKA_BROKER_ID: 3, KAFKA_ADVERTISED_LISTENERS: "PLAINTEXT://k3:9092"}

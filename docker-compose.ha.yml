@@ -1,0 +1,220 @@
+# ═══════════════════════════════════════════════════════════════
+#  Mode HAUTE DISPONIBILITÉ — surcharge de docker-compose.yml
+#
+#    docker compose -f docker-compose.yml -f docker-compose.ha.yml up -d
+#
+#  - Kafka : 3 brokers, facteur de réplication 3, min.insync.replicas 2
+#            → un broker peut tomber sans perte ni interruption (producteurs en acks=all)
+#  - Spark : 2 workers → le pipeline survit à la perte d'un worker (les tâches sont relancées)
+#  - Services sans état : 2 réplicas chacun, répartis par la gateway (DNS Docker)
+#  - Limites mémoire : un service qui fuit ne peut pas affamer les autres
+#
+#  Demande environ 8 Go de RAM pour Docker (le mode par défaut tient dans 4 Go).
+#  Test de bascule : benchmarks/resilience/kafka_failover.sh
+# ═══════════════════════════════════════════════════════════════
+
+x-kafka-broker: &kafka-broker
+  image: confluentinc/cp-kafka:7.6.0
+  restart: unless-stopped
+  depends_on:
+    - zookeeper
+  healthcheck:
+    test: ["CMD", "kafka-broker-api-versions", "--bootstrap-server", "localhost:9092"]
+    interval: 15s
+    timeout: 10s
+    retries: 10
+    start_period: 30s
+  networks:
+    - vestia
+
+x-kafka-ha-env: &kafka-ha-env
+  KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+  KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+  KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+  KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+  KAFKA_DEFAULT_REPLICATION_FACTOR: 3
+  KAFKA_MIN_INSYNC_REPLICAS: 2
+  KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 3
+  KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 3
+  KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 2
+  KAFKA_UNCLEAN_LEADER_ELECTION_ENABLE: "false"
+  KAFKA_HEAP_OPTS: "-Xms256m -Xmx512m"
+
+x-replicated: &replicated
+  deploy:
+    replicas: 2
+    resources:
+      limits:
+        memory: 384M
+
+x-kafka-clients: &kafka-clients
+  KAFKA_BOOTSTRAP_SERVERS: kafka:9092,kafka-2:9092,kafka-3:9092
+
+services:
+  kafka:
+    environment:
+      <<: *kafka-ha-env
+      KAFKA_BROKER_ID: 1
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,PLAINTEXT_HOST://localhost:29092
+
+  kafka-2:
+    <<: *kafka-broker
+    container_name: vestia-kafka-2
+    ports:
+      - "29093:29093"
+    environment:
+      <<: *kafka-ha-env
+      KAFKA_BROKER_ID: 2
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,PLAINTEXT_HOST://0.0.0.0:29093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka-2:9092,PLAINTEXT_HOST://localhost:29093
+
+  kafka-3:
+    <<: *kafka-broker
+    container_name: vestia-kafka-3
+    ports:
+      - "29094:29094"
+    environment:
+      <<: *kafka-ha-env
+      KAFKA_BROKER_ID: 3
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,PLAINTEXT_HOST://0.0.0.0:29094
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka-3:9092,PLAINTEXT_HOST://localhost:29094
+
+  kafka-init:
+    environment:
+      KAFKA_REPLICATION_FACTOR: 3
+    depends_on:
+      kafka:
+        condition: service_healthy
+      kafka-2:
+        condition: service_healthy
+      kafka-3:
+        condition: service_healthy
+
+  spark-batch:
+    # 8 Go disponibles : le batch utilise le cluster (cœurs libres du worker 2)
+    command:
+      - --master
+      - spark://spark-master:7077
+      - --packages
+      - org.apache.hadoop:hadoop-aws:3.3.4
+      - --conf
+      - spark.jars.ivy=/opt/ivy
+      - --conf
+      - spark.driver.host=spark-batch
+      - --conf
+      - spark.cores.max=1
+      - --conf
+      - spark.executor.memory=768m
+
+  spark-worker-2:
+    image: bitnamilegacy/spark:3.5
+    container_name: vestia-spark-worker-2
+    depends_on:
+      - spark-master
+    restart: unless-stopped
+    environment:
+      SPARK_MODE: worker
+      SPARK_MASTER_URL: spark://spark-master:7077
+      SPARK_WORKER_MEMORY: 2G
+      SPARK_WORKER_CORES: 2
+    volumes:
+      - ./data/spark/jobs:/opt/spark-jobs
+    networks:
+      - vestia
+
+  spark-streaming:
+    environment:
+      <<: *kafka-clients
+    command:
+      - spark-submit
+      - --master
+      - spark://spark-master:7077
+      - --packages
+      - org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.0,org.apache.hadoop:hadoop-aws:3.3.4
+      - --conf
+      - spark.jars.ivy=/opt/ivy
+      - --conf
+      - spark.driver.host=spark-streaming
+      - --conf
+      - spark.cores.max=4
+      - --conf
+      - spark.executor.cores=2
+      - --conf
+      - spark.executor.memory=1g
+      - --conf
+      - spark.sql.shuffle.partitions=4
+      # Relance des tâches perdues avec un worker
+      - --conf
+      - spark.task.maxFailures=8
+      - /opt/spark-jobs/run_pipeline.py
+
+  orders-migrate:
+    build:
+      context: ./backend/services/orders-service
+    command: ["alembic", "upgrade", "head"]
+    restart: on-failure
+    environment:
+      DATABASE_URL: ${ORDERS_DATABASE_URL:-postgresql+asyncpg://neondb_owner:PASSWORD@host/neondb?ssl=require}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+    networks:
+      - vestia
+
+  orders-service:
+    <<: *replicated
+    depends_on:
+      orders-migrate:
+        condition: service_completed_successfully
+    environment:
+      <<: *kafka-clients
+      RUN_MIGRATIONS: "false"
+
+  payment-migrate:
+    build:
+      context: ./backend/services/payment-service
+    command: ["alembic", "upgrade", "head"]
+    restart: on-failure
+    environment:
+      DATABASE_URL: ${PAYMENTS_DATABASE_URL:-postgresql+asyncpg://neondb_owner:PASSWORD@host/neondb?ssl=require}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+    networks:
+      - vestia
+
+  payment-service:
+    <<: *replicated
+    depends_on:
+      payment-migrate:
+        condition: service_completed_successfully
+    environment:
+      <<: *kafka-clients
+      RUN_MIGRATIONS: "false"
+
+  notification-migrate:
+    build:
+      context: ./backend/services/notification-service
+    command: ["alembic", "upgrade", "head"]
+    restart: on-failure
+    environment:
+      DATABASE_URL: ${NOTIFICATIONS_DATABASE_URL:-postgresql+asyncpg://neondb_owner:PASSWORD@host/neondb?ssl=require}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+    networks:
+      - vestia
+
+  notification-service:
+    <<: *replicated
+    depends_on:
+      notification-migrate:
+        condition: service_completed_successfully
+    environment:
+      <<: *kafka-clients
+      RUN_MIGRATIONS: "false"
+
+  stock-service:
+    environment:
+      <<: *kafka-clients
+
+  dashboard-api:
+    environment:
+      <<: *kafka-clients
+
+  kafka-exporter:
+    command: ["--kafka.server=kafka:9092", "--kafka.server=kafka-2:9092", "--kafka.server=kafka-3:9092"]

@@ -1,0 +1,10 @@
+fastapi==0.111.0
+uvicorn[standard]==0.30.1
+minio==7.2.5
+aiokafka==0.10.0
+pydantic-settings==2.3.4
+PyJWT==2.10.1
+prometheus-fastapi-instrumentator==7.0.2
+# OpenTelemetry : traces, métriques et logs envoyés au collector (OTLP)
+opentelemetry-distro==0.67b2
+opentelemetry-exporter-otlp==1.46.2

@@ -1,0 +1,55 @@
+server:
+  port: ${SERVER_PORT:8083}
+
+catalog:
+  base-url: ${CATALOG_BASE_URL:http://localhost:8082}
+
+spring:
+  application:
+    name: stock-service
+  datasource:
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        default_schema: inventory
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:29092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      properties:
+        # Ne jamais bloquer une requête HTTP si Kafka est indisponible
+        max.block.ms: 2000
+        request.timeout.ms: 3000
+        delivery.timeout.ms: 5000
+        # Confirmé par toutes les répliques en ligne (min.insync.replicas), sans doublon
+        acks: all
+        enable.idempotence: true
+  flyway:
+    default-schema: inventory
+    schemas: inventory
+    create-schemas: true
+    baseline-on-migrate: true
+    baseline-version: 0
+
+security:
+  jwt:
+    issuer: ${JWT_ISSUER:vestia-auth}
+    secret: ${JWT_SECRET}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+stock:
+  low-threshold: ${STOCK_LOW_THRESHOLD:5}

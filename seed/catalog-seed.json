@@ -1,0 +1,748 @@
+{
+  "products": [
+    {
+      "id_produit": 1,
+      "nom": "The Elegant Satin Dress",
+      "slug": "elegant-satin-dress",
+      "description": "A fluid satin slip dress with a softly draped neckline and a bias cut that moves with you.",
+      "categorie": "Dresses",
+      "marque": "VESTIA",
+      "prix_centimes": 12900,
+      "devise": "EUR",
+      "statut": "actif",
+      "attributs": {
+        "matiere": "Satin (76% acetate, 24% viscose)",
+        "badge": "NEW"
+      },
+      "images": [
+        {
+          "url": "/produits-photos/beige.jpg",
+          "texte_alternatif": "The Elegant Satin Dress — Champagne",
+          "ordre": 0
+        },
+        {
+          "url": "/produits-photos/ivory.jpg",
+          "texte_alternatif": "The Elegant Satin Dress — second view",
+          "ordre": 1
+        }
+      ],
+      "variantes": [
+        {
+          "sku": "VST-001-CHA-XS",
+          "taille": "XS",
+          "couleur": "Champagne",
+          "code_couleur": "#c9b196"
+        },
+        {
+          "sku": "VST-001-CHA-S",
+          "taille": "S",
+          "couleur": "Champagne",
+          "code_couleur": "#c9b196"
+        },
+        {
+          "sku": "VST-001-CHA-M",
+          "taille": "M",
+          "couleur": "Champagne",
+          "code_couleur": "#c9b196"
+        },
+        {
+          "sku": "VST-001-CHA-L",
+          "taille": "L",
+          "couleur": "Champagne",
+          "code_couleur": "#c9b196"
+        },
+        {
+          "sku": "VST-001-CHA-XL",
+          "taille": "XL",
+          "couleur": "Champagne",
+          "code_couleur": "#c9b196"
+        },
+        {
+          "sku": "VST-001-BLA-XS",
+          "taille": "XS",
+          "couleur": "Black",
+          "code_couleur": "#171717"
+        },
+        {
+          "sku": "VST-001-BLA-S",
+          "taille": "S",
+          "couleur": "Black",
+          "code_couleur": "#171717"
+        },
+        {
+          "sku": "VST-001-BLA-M",
+          "taille": "M",
+          "couleur": "Black",
+          "code_couleur": "#171717"
+        },
+        {
+          "sku": "VST-001-BLA-L",
+          "taille": "L",
+          "couleur": "Black",
+          "code_couleur": "#171717"
+        },
+        {
+          "sku": "VST-001-BLA-XL",
+          "taille": "XL",
+          "couleur": "Black",
+          "code_couleur": "#171717"
+        },
+        {
+          "sku": "VST-001-BOR-XS",
+          "taille": "XS",
+          "couleur": "Bordeaux",
+          "code_couleur": "#8a352d"
+        },
+        {
+          "sku": "VST-001-BOR-S",
+          "taille": "S",
+          "couleur": "Bordeaux",
+          "code_couleur": "#8a352d"
+        },
+        {
+          "sku": "VST-001-BOR-M",
+          "taille": "M",
+          "couleur": "Bordeaux",
+          "code_couleur": "#8a352d"
+        },
+        {
+          "sku": "VST-001-BOR-L",
+          "taille": "L",
+          "couleur": "Bordeaux",
+          "code_couleur": "#8a352d"
+        },
+        {
+          "sku": "VST-001-BOR-XL",
+          "taille": "XL",
+          "couleur": "Bordeaux",
+          "code_couleur": "#8a352d"
+        }
+      ]
+    },
+    {
+      "id_produit": 2,
+      "nom": "Sculpted Linen Blazer",
+      "slug": "sculpted-linen-blazer",
+      "description": "A structured linen blazer with sharp shoulders and a relaxed, unlined body.",
+      "categorie": "Jackets",
+      "marque": "VESTIA",
+      "prix_centimes": 18900,
+      "devise": "EUR",
+      "statut": "actif",
+      "attributs": {
+        "matiere": "Linen"
+      },
+      "images": [
+        {
+          "url": "/produits-photos/chair.jpg",
+          "texte_alternatif": "Sculpted Linen Blazer — Oat",
+          "ordre": 0
+        },
+        {
+          "url": "/produits-photos/chair2.jpg",
+          "texte_alternatif": "Sculpted Linen Blazer — second view",
+          "ordre": 1
+        }
+      ],
+      "variantes": [
+        {
+          "sku": "VST-002-OAT-XS",
+          "taille": "XS",
+          "couleur": "Oat",
+          "code_couleur": "#d8cbbb"
+        },
+        {
+          "sku": "VST-002-OAT-S",
+          "taille": "S",
+          "couleur": "Oat",
+          "code_couleur": "#d8cbbb"
+        },
+        {
+          "sku": "VST-002-OAT-M",
+          "taille": "M",
+          "couleur": "Oat",
+          "code_couleur": "#d8cbbb"
+        },
+        {
+          "sku": "VST-002-OAT-L",
+          "taille": "L",
+          "couleur": "Oat",
+          "code_couleur": "#d8cbbb"
+        },
+        {
+          "sku": "VST-002-OAT-XL",
+          "taille": "XL",
+          "couleur": "Oat",
+          "code_couleur": "#d8cbbb"
+        },
+        {
+          "sku": "VST-002-BLA-XS",
+          "taille": "XS",
+          "couleur": "Black",
+          "code_couleur": "#171717"
+        },
+        {
+          "sku": "VST-002-BLA-S",
+          "taille": "S",
+          "couleur": "Black",
+          "code_couleur": "#171717"
+        },
+        {
+          "sku": "VST-002-BLA-M",
+          "taille": "M",
+          "couleur": "Black",
+          "code_couleur": "#171717"
+        },
+        {
+          "sku": "VST-002-BLA-L",
+          "taille": "L",
+          "couleur": "Black",
+          "code_couleur": "#171717"
+        },
+        {
+          "sku": "VST-002-BLA-XL",
+          "taille": "XL",
+          "couleur": "Black",
+          "code_couleur": "#171717"
+        }
+      ]
+    },
+    {
+      "id_produit": 3,
+      "nom": "Fluid Column Skirt",
+      "slug": "fluid-column-skirt",
+      "description": "A floor-grazing column skirt in a weighted crepe that falls in clean, vertical lines.",
+      "categorie": "Skirts",
+      "marque": "VESTIA",
+      "prix_centimes": 9800,
+      "devise": "EUR",
+      "statut": "actif",
+      "attributs": {
+        "matiere": "Crepe",
+        "badge": "EDITOR’S PICK"
+      },
+      "images": [
+        {
+          "url": "/produits-photos/drape.jpg",
+          "texte_alternatif": "Fluid Column Skirt — Espresso",
+          "ordre": 0
+        },
+        {
+          "url": "/produits-photos/studio.jpg",
+          "texte_alternatif": "Fluid Column Skirt — second view",
+          "ordre": 1
+        }
+      ],
+      "variantes": [
+        {
+          "sku": "VST-003-ESP-XS",
+          "taille": "XS",
+          "couleur": "Espresso",
+          "code_couleur": "#56483d"
+        },
+        {
+          "sku": "VST-003-ESP-S",
+          "taille": "S",
+          "couleur": "Espresso",
+          "code_couleur": "#56483d"
+        },
+        {
+          "sku": "VST-003-ESP-M",
+          "taille": "M",
+          "couleur": "Espresso",
+          "code_couleur": "#56483d"
+        },
+        {
+          "sku": "VST-003-ESP-L",
+          "taille": "L",
+          "couleur": "Espresso",
+          "code_couleur": "#56483d"
+        },
+        {
+          "sku": "VST-003-ESP-XL",
+          "taille": "XL",
+          "couleur": "Espresso",
+          "code_couleur": "#56483d"
+        },
+        {
+          "sku": "VST-003-SAN-XS",
+          "taille": "XS",
+          "couleur": "Sand",
+          "code_couleur": "#e5ded3"
+        },
+        {
+          "sku": "VST-003-SAN-S",
+          "taille": "S",
+          "couleur": "Sand",
+          "code_couleur": "#e5ded3"
+        },
+        {
+          "sku": "VST-003-SAN-M",
+          "taille": "M",
+          "couleur": "Sand",
+          "code_couleur": "#e5ded3"
+        },
+        {
+          "sku": "VST-003-SAN-L",
+          "taille": "L",
+          "couleur": "Sand",
+          "code_couleur": "#e5ded3"
+        },
+        {
+          "sku": "VST-003-SAN-XL",
+          "taille": "XL",
+          "couleur": "Sand",
+          "code_couleur": "#e5ded3"
+        }
+      ]
+    },
+    {
+      "id_produit": 4,
+      "nom": "Architectural Wool Coat",
+      "slug": "architectural-wool-coat",
+      "description": "A double-faced wool coat with an architectural collar and a long, enveloping silhouette.",
+      "categorie": "Jackets",
+      "marque": "VESTIA",
+      "prix_centimes": 24900,
+      "devise": "EUR",
+      "statut": "actif",
+      "attributs": {
+        "matiere": "Double-faced wool"
+      },
+      "images": [
+        {
+          "url": "/produits-photos/coat.jpg",
+          "texte_alternatif": "Architectural Wool Coat — Camel",
+          "ordre": 0
+        },
+        {
+          "url": "/produits-photos/stool.jpg",
+          "texte_alternatif": "Architectural Wool Coat — second view",
+          "ordre": 1
+        }
+      ],
+      "variantes": [
+        {
+          "sku": "VST-004-CAM-XS",
+          "taille": "XS",
+          "couleur": "Camel",
+          "code_couleur": "#a9815f"
+        },
+        {
+          "sku": "VST-004-CAM-S",
+          "taille": "S",
+          "couleur": "Camel",
+          "code_couleur": "#a9815f"
+        },
+        {
+          "sku": "VST-004-CAM-M",
+          "taille": "M",
+          "couleur": "Camel",
+          "code_couleur": "#a9815f"
+        },
+        {
+          "sku": "VST-004-CAM-L",
+          "taille": "L",
+          "couleur": "Camel",
+          "code_couleur": "#a9815f"
+        },
+        {
+          "sku": "VST-004-CAM-XL",
+          "taille": "XL",
+          "couleur": "Camel",
+          "code_couleur": "#a9815f"
+        },
+        {
+          "sku": "VST-004-CHA-XS",
+          "taille": "XS",
+          "couleur": "Charcoal",
+          "code_couleur": "#34312e"
+        },
+        {
+          "sku": "VST-004-CHA-S",
+          "taille": "S",
+          "couleur": "Charcoal",
+          "code_couleur": "#34312e"
+        },
+        {
+          "sku": "VST-004-CHA-M",
+          "taille": "M",
+          "couleur": "Charcoal",
+          "code_couleur": "#34312e"
+        },
+        {
+          "sku": "VST-004-CHA-L",
+          "taille": "L",
+          "couleur": "Charcoal",
+          "code_couleur": "#34312e"
+        },
+        {
+          "sku": "VST-004-CHA-XL",
+          "taille": "XL",
+          "couleur": "Charcoal",
+          "code_couleur": "#34312e"
+        }
+      ]
+    },
+    {
+      "id_produit": 5,
+      "nom": "Silk Draped Top",
+      "slug": "silk-draped-top",
+      "description": "A lightweight silk top with a cowl drape and a subtle sheen for day-to-evening dressing.",
+      "categorie": "Tops",
+      "marque": "VESTIA",
+      "prix_centimes": 8900,
+      "devise": "EUR",
+      "statut": "actif",
+      "attributs": {
+        "matiere": "Silk"
+      },
+      "images": [
+        {
+          "url": "/produits-photos/ivory.jpg",
+          "texte_alternatif": "Silk Draped Top — Ivory",
+          "ordre": 0
+        },
+        {
+          "url": "/produits-photos/seated.jpg",
+          "texte_alternatif": "Silk Draped Top — second view",
+          "ordre": 1
+        }
+      ],
+      "variantes": [
+        {
+          "sku": "VST-005-IVO-XS",
+          "taille": "XS",
+          "couleur": "Ivory",
+          "code_couleur": "#eee9de"
+        },
+        {
+          "sku": "VST-005-IVO-S",
+          "taille": "S",
+          "couleur": "Ivory",
+          "code_couleur": "#eee9de"
+        },
+        {
+          "sku": "VST-005-IVO-M",
+          "taille": "M",
+          "couleur": "Ivory",
+          "code_couleur": "#eee9de"
+        },
+        {
+          "sku": "VST-005-IVO-L",
+          "taille": "L",
+          "couleur": "Ivory",
+          "code_couleur": "#eee9de"
+        },
+        {
+          "sku": "VST-005-IVO-XL",
+          "taille": "XL",
+          "couleur": "Ivory",
+          "code_couleur": "#eee9de"
+        },
+        {
+          "sku": "VST-005-GRA-XS",
+          "taille": "XS",
+          "couleur": "Graphite",
+          "code_couleur": "#35332f"
+        },
+        {
+          "sku": "VST-005-GRA-S",
+          "taille": "S",
+          "couleur": "Graphite",
+          "code_couleur": "#35332f"
+        },
+        {
+          "sku": "VST-005-GRA-M",
+          "taille": "M",
+          "couleur": "Graphite",
+          "code_couleur": "#35332f"
+        },
+        {
+          "sku": "VST-005-GRA-L",
+          "taille": "L",
+          "couleur": "Graphite",
+          "code_couleur": "#35332f"
+        },
+        {
+          "sku": "VST-005-GRA-XL",
+          "taille": "XL",
+          "couleur": "Graphite",
+          "code_couleur": "#35332f"
+        }
+      ]
+    },
+    {
+      "id_produit": 6,
+      "nom": "Relaxed Tailored Trouser",
+      "slug": "relaxed-tailored-trouser",
+      "description": "A high-rise tailored trouser with a relaxed straight leg and pressed front creases.",
+      "categorie": "Pants",
+      "marque": "VESTIA",
+      "prix_centimes": 11900,
+      "devise": "EUR",
+      "statut": "actif",
+      "attributs": {
+        "matiere": "Wool blend"
+      },
+      "images": [
+        {
+          "url": "/produits-photos/stool.jpg",
+          "texte_alternatif": "Relaxed Tailored Trouser — Stone",
+          "ordre": 0
+        },
+        {
+          "url": "/produits-photos/chair.jpg",
+          "texte_alternatif": "Relaxed Tailored Trouser — second view",
+          "ordre": 1
+        }
+      ],
+      "variantes": [
+        {
+          "sku": "VST-006-STO-XS",
+          "taille": "XS",
+          "couleur": "Stone",
+          "code_couleur": "#b8aa98"
+        },
+        {
+          "sku": "VST-006-STO-S",
+          "taille": "S",
+          "couleur": "Stone",
+          "code_couleur": "#b8aa98"
+        },
+        {
+          "sku": "VST-006-STO-M",
+          "taille": "M",
+          "couleur": "Stone",
+          "code_couleur": "#b8aa98"
+        },
+        {
+          "sku": "VST-006-STO-L",
+          "taille": "L",
+          "couleur": "Stone",
+          "code_couleur": "#b8aa98"
+        },
+        {
+          "sku": "VST-006-STO-XL",
+          "taille": "XL",
+          "couleur": "Stone",
+          "code_couleur": "#b8aa98"
+        },
+        {
+          "sku": "VST-006-BLA-XS",
+          "taille": "XS",
+          "couleur": "Black",
+          "code_couleur": "#292929"
+        },
+        {
+          "sku": "VST-006-BLA-S",
+          "taille": "S",
+          "couleur": "Black",
+          "code_couleur": "#292929"
+        },
+        {
+          "sku": "VST-006-BLA-M",
+          "taille": "M",
+          "couleur": "Black",
+          "code_couleur": "#292929"
+        },
+        {
+          "sku": "VST-006-BLA-L",
+          "taille": "L",
+          "couleur": "Black",
+          "code_couleur": "#292929"
+        },
+        {
+          "sku": "VST-006-BLA-XL",
+          "taille": "XL",
+          "couleur": "Black",
+          "code_couleur": "#292929"
+        }
+      ]
+    },
+    {
+      "id_produit": 7,
+      "nom": "Atelier Midi Dress",
+      "slug": "atelier-midi-dress",
+      "description": "A refined midi dress with a fitted bodice, gentle waist gathers and a fluid skirt.",
+      "categorie": "Dresses",
+      "marque": "VESTIA",
+      "prix_centimes": 15900,
+      "devise": "EUR",
+      "statut": "actif",
+      "attributs": {
+        "matiere": "Viscose"
+      },
+      "images": [
+        {
+          "url": "/produits-photos/seated.jpg",
+          "texte_alternatif": "Atelier Midi Dress — Porcelain",
+          "ordre": 0
+        },
+        {
+          "url": "/produits-photos/beige.jpg",
+          "texte_alternatif": "Atelier Midi Dress — second view",
+          "ordre": 1
+        }
+      ],
+      "variantes": [
+        {
+          "sku": "VST-007-POR-XS",
+          "taille": "XS",
+          "couleur": "Porcelain",
+          "code_couleur": "#e8e3da"
+        },
+        {
+          "sku": "VST-007-POR-S",
+          "taille": "S",
+          "couleur": "Porcelain",
+          "code_couleur": "#e8e3da"
+        },
+        {
+          "sku": "VST-007-POR-M",
+          "taille": "M",
+          "couleur": "Porcelain",
+          "code_couleur": "#e8e3da"
+        },
+        {
+          "sku": "VST-007-POR-L",
+          "taille": "L",
+          "couleur": "Porcelain",
+          "code_couleur": "#e8e3da"
+        },
+        {
+          "sku": "VST-007-POR-XL",
+          "taille": "XL",
+          "couleur": "Porcelain",
+          "code_couleur": "#e8e3da"
+        },
+        {
+          "sku": "VST-007-BUR-XS",
+          "taille": "XS",
+          "couleur": "Burgundy",
+          "code_couleur": "#6d332e"
+        },
+        {
+          "sku": "VST-007-BUR-S",
+          "taille": "S",
+          "couleur": "Burgundy",
+          "code_couleur": "#6d332e"
+        },
+        {
+          "sku": "VST-007-BUR-M",
+          "taille": "M",
+          "couleur": "Burgundy",
+          "code_couleur": "#6d332e"
+        },
+        {
+          "sku": "VST-007-BUR-L",
+          "taille": "L",
+          "couleur": "Burgundy",
+          "code_couleur": "#6d332e"
+        },
+        {
+          "sku": "VST-007-BUR-XL",
+          "taille": "XL",
+          "couleur": "Burgundy",
+          "code_couleur": "#6d332e"
+        }
+      ]
+    },
+    {
+      "id_produit": 8,
+      "nom": "Minimal Leather Loafer",
+      "slug": "minimal-leather-loafer",
+      "description": "A minimal leather loafer with a soft, unstructured upper and a slim leather sole.",
+      "categorie": "Shoes",
+      "marque": "VESTIA",
+      "prix_centimes": 14500,
+      "devise": "EUR",
+      "statut": "actif",
+      "attributs": {
+        "matiere": "Calf leather"
+      },
+      "images": [
+        {
+          "url": "/produits-photos/studio.jpg",
+          "texte_alternatif": "Minimal Leather Loafer — Cognac",
+          "ordre": 0
+        },
+        {
+          "url": "/produits-photos/coat.jpg",
+          "texte_alternatif": "Minimal Leather Loafer — second view",
+          "ordre": 1
+        }
+      ],
+      "variantes": [
+        {
+          "sku": "VST-008-COG-XS",
+          "taille": "XS",
+          "couleur": "Cognac",
+          "code_couleur": "#7c4e33"
+        },
+        {
+          "sku": "VST-008-COG-S",
+          "taille": "S",
+          "couleur": "Cognac",
+          "code_couleur": "#7c4e33"
+        },
+        {
+          "sku": "VST-008-COG-M",
+          "taille": "M",
+          "couleur": "Cognac",
+          "code_couleur": "#7c4e33"
+        },
+        {
+          "sku": "VST-008-COG-L",
+          "taille": "L",
+          "couleur": "Cognac",
+          "code_couleur": "#7c4e33"
+        },
+        {
+          "sku": "VST-008-COG-XL",
+          "taille": "XL",
+          "couleur": "Cognac",
+          "code_couleur": "#7c4e33"
+        },
+        {
+          "sku": "VST-008-BLA-XS",
+          "taille": "XS",
+          "couleur": "Black",
+          "code_couleur": "#171717"
+        },
+        {
+          "sku": "VST-008-BLA-S",
+          "taille": "S",
+          "couleur": "Black",
+          "code_couleur": "#171717"
+        },
+        {
+          "sku": "VST-008-BLA-M",
+          "taille": "M",
+          "couleur": "Black",
+          "code_couleur": "#171717"
+        },
+        {
+          "sku": "VST-008-BLA-L",
+          "taille": "L",
+          "couleur": "Black",
+          "code_couleur": "#171717"
+        },
+        {
+          "sku": "VST-008-BLA-XL",
+          "taille": "XL",
+          "couleur": "Black",
+          "code_couleur": "#171717"
+        }
+      ]
+    }
+  ],
+  "stock": {
+    "warehouse": {
+      "id": 1,
+      "name": "Entrepôt principal",
+      "capacity_units": 1000
+    },
+    "default_quantity": 25
+  }
+}

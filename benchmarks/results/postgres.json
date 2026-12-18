@@ -1,0 +1,126 @@
+{
+  "dataset": "200k clients, 1M commandes, 1M paiements, 1M paniers, 1M notifications",
+  "runs_per_query": 40,
+  "queries": [
+    {
+      "query": "orders.list_orders (historique client)",
+      "before": {
+        "median_ms": 0.174,
+        "p95_ms": 0.261,
+        "buffers": 8,
+        "plan": "Sort > Bitmap Heap Scan > Bitmap Index Scan (idx_orders_customer_id)"
+      },
+      "after": {
+        "median_ms": 0.13,
+        "p95_ms": 0.163,
+        "buffers": 8,
+        "plan": "Sort > Bitmap Heap Scan > Bitmap Index Scan (idx_orders_customer_created)"
+      },
+      "speedup": 1.3
+    },
+    {
+      "query": "orders.list_all_orders (file staff CONFIRMED)",
+      "before": {
+        "median_ms": 17.408,
+        "p95_ms": 20.988,
+        "buffers": 462,
+        "plan": "Limit > Nested Loop > Gather Merge > Sort > Bitmap Heap Scan > Bitmap Index Scan (idx_orders_status) > Index Scan (customers_pkey)"
+      },
+      "after": {
+        "median_ms": 0.293,
+        "p95_ms": 0.426,
+        "buffers": 205,
+        "plan": "Limit > Nested Loop > Index Scan (idx_orders_status_created) > Index Scan (customers_pkey)"
+      },
+      "speedup": 59.4
+    },
+    {
+      "query": "carts.get_active_cart",
+      "before": {
+        "median_ms": 0.146,
+        "p95_ms": 0.217,
+        "buffers": 8,
+        "plan": "Bitmap Heap Scan > Bitmap Index Scan (idx_carts_customer_id)"
+      },
+      "after": {
+        "median_ms": 0.066,
+        "p95_ms": 0.111,
+        "buffers": 2,
+        "plan": "Index Scan (idx_carts_active_customer)"
+      },
+      "speedup": 2.2
+    },
+    {
+      "query": "payments.get_payment_by_order",
+      "before": {
+        "median_ms": 0.138,
+        "p95_ms": 0.207,
+        "buffers": 4,
+        "plan": "Limit > Sort > Index Scan (idx_payments_order_id)"
+      },
+      "after": {
+        "median_ms": 0.068,
+        "p95_ms": 0.09,
+        "buffers": 4,
+        "plan": "Limit > Index Scan (idx_payments_order_created)"
+      },
+      "speedup": 2.0
+    },
+    {
+      "query": "payments.list_payments (client)",
+      "before": {
+        "median_ms": 0.213,
+        "p95_ms": 0.335,
+        "buffers": 8,
+        "plan": "Sort > Bitmap Heap Scan > Bitmap Index Scan (idx_payments_customer_email)"
+      },
+      "after": {
+        "median_ms": 0.1,
+        "p95_ms": 0.154,
+        "buffers": 8,
+        "plan": "Index Scan (idx_payments_email_created)"
+      },
+      "speedup": 2.1
+    },
+    {
+      "query": "notifications.list_by_email",
+      "before": {
+        "median_ms": 0.205,
+        "p95_ms": 0.303,
+        "buffers": 8,
+        "plan": "Sort > Index Scan (ix_notifications_notifications_customer_email)"
+      },
+      "after": {
+        "median_ms": 0.107,
+        "p95_ms": 0.179,
+        "buffers": 8,
+        "plan": "Index Scan (idx_notifications_email_created)"
+      },
+      "speedup": 1.9
+    },
+    {
+      "query": "notifications.count_unread",
+      "before": {
+        "median_ms": 0.166,
+        "p95_ms": 0.256,
+        "buffers": 8,
+        "plan": "Index Scan (ix_notifications_notifications_customer_email)"
+      },
+      "after": {
+        "median_ms": 0.113,
+        "p95_ms": 0.165,
+        "buffers": 3,
+        "plan": "Aggregate > Index Only Scan (idx_notifications_unread)"
+      },
+      "speedup": 1.5
+    }
+  ],
+  "write_cost_ms": {
+    "before": 5089.6,
+    "after": 3486.5
+  },
+  "index_size_mb": {
+    "before": 307.4,
+    "after": 525.3
+  }
+}

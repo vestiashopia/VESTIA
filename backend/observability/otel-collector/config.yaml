@@ -1,0 +1,78 @@
+# OpenTelemetry Collector : point d'entrée unique de la télémétrie des services.
+#
+#   services ──OTLP (gRPC 4317 / HTTP 4318)──► collector ──┬─ métriques ─► exporteur Prometheus :8889 (scrapé)
+#                                                           ├─ logs ──────► Loki (OTLP natif)
+#                                                           └─ traces ────► Jaeger (OTLP)
+#
+# Les services ne connaissent que le collector : changer d'outil (Tempo au lieu de Jaeger…)
+# ne demande qu'une modification ici, aucune dans le code.
+
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+      http:
+        endpoint: 0.0.0.0:4318
+
+processors:
+  # Protège la machine : le collector refuse des données plutôt que de dépasser sa mémoire
+  memory_limiter:
+    check_interval: 1s
+    limit_mib: 150
+    spike_limit_mib: 40
+  # Envoie par lots : moins d'appels réseau vers les backends
+  batch:
+    send_batch_size: 512
+    timeout: 5s
+  # Ne garde pas les traces des sondes de santé et de la collecte des métriques (bruit)
+  filter/healthchecks:
+    error_mode: ignore
+    traces:
+      span:
+        - 'IsMatch(attributes["url.path"], "^/(health|metrics|actuator/.*)$")'
+        - 'IsMatch(attributes["http.target"], "^/(health|metrics|actuator/.*)$")'
+  resource/env:
+    attributes:
+      - key: deployment.environment
+        value: ${env:DEPLOYMENT_ENVIRONMENT}
+        action: upsert
+
+exporters:
+  prometheus:
+    endpoint: 0.0.0.0:8889
+    # Attributs de ressource copiés en labels Prometheus sur chaque série
+    # (job = service.namespace/service.name et instance sont ajoutés automatiquement)
+    resource_constant_labels:
+      included:
+        - service.name
+        - deployment.environment
+  otlphttp/loki:
+    endpoint: http://loki:3100/otlp
+  otlp/jaeger:
+    endpoint: jaeger:4317
+    tls:
+      insecure: true
+
+extensions:
+  health_check:
+    endpoint: 0.0.0.0:13133
+
+service:
+  extensions: [health_check]
+  telemetry:
+    logs:
+      level: warn
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, filter/healthchecks, resource/env, batch]
+      exporters: [otlp/jaeger]
+    metrics:
+      receivers: [otlp]
+      processors: [memory_limiter, resource/env, batch]
+      exporters: [prometheus]
+    logs:
+      receivers: [otlp]
+      processors: [memory_limiter, resource/env, batch]
+      exporters: [otlphttp/loki]

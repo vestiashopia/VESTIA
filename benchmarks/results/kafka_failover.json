@@ -1,0 +1,13 @@
+{
+  "brokers": 3,
+  "replication_factor": 3,
+  "min_insync_replicas": 2,
+  "messages_sent": 150000,
+  "messages_stored": 150000,
+  "messages_lost": 0,
+  "producer_summary": "150000 records sent, 4991.846650 records/sec (0.95 MB/sec), 6007.47 ms avg latency, 17776.00 ms max latency, 4617 ms 50th, 16165 ms 95th, 17142 ms 99th, 17730 ms 99.9th.",
+  "producer_retry_warnings": 5,
+  "partitions_with_2_isr_after_kill": 3,
+  "writes_refused_with_2_brokers_down": true,
+  "seconds_to_full_replication_after_restart": 39
+}

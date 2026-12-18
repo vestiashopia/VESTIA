@@ -1,0 +1,37 @@
+{
+    "events": 500000,
+    "runs": 5,
+    "A_compaction": {
+        "before": {
+            "files": 8000,
+            "median_ms": 11495
+        },
+        "after": {
+            "files": 4,
+            "median_ms": 2868
+        },
+        "speedup": 4.0
+    },
+    "B_shuffle_partitions": {
+        "before": {
+            "partitions": 200,
+            "median_ms": 2394
+        },
+        "after": {
+            "partitions": 4,
+            "median_ms": 2238
+        },
+        "speedup": 1.1
+    },
+    "C_partition_pruning": {
+        "before": {
+            "layout": "non partitionné",
+            "median_ms": 494
+        },
+        "after": {
+            "layout": "partitionBy(event_type)",
+            "median_ms": 446
+        },
+        "speedup": 1.1
+    }
+}

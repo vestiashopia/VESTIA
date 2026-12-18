@@ -1,0 +1,160 @@
+version: "3.9"
+
+services:
+
+  # ─────────────────────────────────────────────
+  #  KAFKA  –  broker d'événements
+  # ─────────────────────────────────────────────
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.6.0
+    container_name: vestia-zookeeper
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    ports:
+      - "2181:2181"
+    networks:
+      - vestia-data
+
+  kafka:
+    image: confluentinc/cp-kafka:7.6.0
+    container_name: vestia-kafka
+    depends_on:
+      - zookeeper
+    ports:
+      - "9092:9092"
+      - "29092:29092"
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,PLAINTEXT_HOST://localhost:29092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+    networks:
+      - vestia-data
+
+  kafka-init:
+    image: confluentinc/cp-kafka:7.6.0
+    container_name: vestia-kafka-init
+    depends_on:
+      - kafka
+    entrypoint: ["/bin/sh", "-c"]
+    command: |
+      "
+      echo 'Waiting for Kafka...'
+      cub kafka-ready -b kafka:9092 1 60
+
+      echo 'Creating topics...'
+      kafka-topics --create --if-not-exists --bootstrap-server kafka:9092 --partitions 3 --replication-factor 1 --topic vestia.orders.events
+      kafka-topics --create --if-not-exists --bootstrap-server kafka:9092 --partitions 3 --replication-factor 1 --topic vestia.payments.events
+      kafka-topics --create --if-not-exists --bootstrap-server kafka:9092 --partitions 3 --replication-factor 1 --topic vestia.stock.events
+      kafka-topics --create --if-not-exists --bootstrap-server kafka:9092 --partitions 3 --replication-factor 1 --topic vestia.clicks.events
+      kafka-topics --create --if-not-exists --bootstrap-server kafka:9092 --partitions 3 --replication-factor 1 --topic vestia.notifications.events
+
+      echo 'Topics created:'
+      kafka-topics --list --bootstrap-server kafka:9092
+      "
+    networks:
+      - vestia-data
+
+  # ─────────────────────────────────────────────
+  #  MINIO  –  Lakehouse S3 (4 zones)
+  # ─────────────────────────────────────────────
+  minio:
+    image: bitnamilegacy/minio:2025.7.23
+    container_name: vestia-minio
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      MINIO_ROOT_USER: vestia-admin
+      MINIO_ROOT_PASSWORD: vestia-secret-2024
+      MINIO_CONSOLE_PORT_NUMBER: "9001"
+    user: root
+    volumes:
+      - minio-data:/bitnami/minio/data
+    networks:
+      - vestia-data
+
+  minio-init:
+    image: bitnamilegacy/minio-client:latest
+    container_name: vestia-minio-init
+    depends_on:
+      - minio
+    entrypoint: ["/bin/sh", "-c"]
+    command: |
+      "
+      sleep 5
+      mc alias set vestia http://minio:9000 vestia-admin vestia-secret-2024
+
+      # 4 zones du Lakehouse
+      mc mb --ignore-existing vestia/bronze
+      mc mb --ignore-existing vestia/silver
+      mc mb --ignore-existing vestia/gold
+      mc mb --ignore-existing vestia/platinum
+
+      echo 'Buckets created:'
+      mc ls vestia
+      "
+    networks:
+      - vestia-data
+
+  # ─────────────────────────────────────────────
+  #  SPARK  –  traitement temps réel
+  # ─────────────────────────────────────────────
+  spark-master:
+    image: bitnamilegacy/spark:3.5
+    container_name: vestia-spark-master
+    environment:
+      SPARK_MODE: master
+      SPARK_MASTER_HOST: spark-master
+    ports:
+      - "8088:8080"
+      - "7077:7077"
+    volumes:
+      - ./spark/jobs:/opt/spark-jobs
+    networks:
+      - vestia-data
+
+  spark-worker:
+    image: bitnamilegacy/spark:3.5
+    container_name: vestia-spark-worker
+    depends_on:
+      - spark-master
+    environment:
+      SPARK_MODE: worker
+      SPARK_MASTER_URL: spark://spark-master:7077
+      SPARK_WORKER_MEMORY: 1G
+      SPARK_WORKER_CORES: 2
+    volumes:
+      - ./spark/jobs:/opt/spark-jobs
+    networks:
+      - vestia-data
+
+  # ─────────────────────────────────────────────
+  #  DASHBOARD API  –  lecture seule (FastAPI)
+  # ─────────────────────────────────────────────
+  dashboard-api:
+    build: ./dashboard-api
+    container_name: vestia-dashboard-api
+    ports:
+      - "8090:8090"
+    environment:
+      MINIO_ENDPOINT: minio:9000
+      MINIO_ACCESS_KEY: vestia-admin
+      MINIO_SECRET_KEY: vestia-secret-2024
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    depends_on:
+      - minio
+      - kafka
+    networks:
+      - vestia-data
+
+volumes:
+  minio-data:
+
+networks:
+  vestia-data:
+    driver: bridge

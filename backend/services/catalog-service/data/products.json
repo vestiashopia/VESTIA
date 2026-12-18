@@ -1,0 +1,149 @@
+[
+  {
+    "id_produit": 1,
+    "slug": "elegant-satin-dress",
+    "nom": "The Elegant Satin Dress",
+    "description": "Robe en satin fluide.",
+    "categorie": "Dresses",
+    "marque": "VESTIA",
+    "prix_centimes": 12900,
+    "devise": "EUR",
+    "statut": "actif",
+    "attributs": {
+      "matiere": "Satin",
+      "coupe": "Droite"
+    },
+    "images": [
+      {
+        "url": "https://images.unsplash.com/photo-1705518800431-4d4ce18d5b11?auto=format&fit=crop&w=1200&q=85",
+        "texte_alternatif": "Robe en satin champagne",
+        "ordre": 0
+      },
+      {
+        "url": "https://images.unsplash.com/photo-1659522761084-79196b64abe4?auto=format&fit=crop&w=1200&q=85",
+        "texte_alternatif": "Deuxième vue de la robe en satin",
+        "ordre": 1
+      }
+    ],
+    "variantes": [
+      {
+        "sku": "VST-001-CH-M",
+        "taille": "M",
+        "couleur": "Champagne",
+        "code_couleur": "#c9b196"
+      },
+      {
+        "sku": "VST-001-NO-M",
+        "taille": "M",
+        "couleur": "Noir",
+        "code_couleur": "#171717"
+      },
+      {
+        "sku": "VST-001-BO-M",
+        "taille": "M",
+        "couleur": "Bordeaux",
+        "code_couleur": "#8a352d"
+      }
+    ],
+    "date_creation": {
+      "$date": "2026-12-04T15:00:00Z"
+    },
+    "date_mise_a_jour": {
+      "$date": "2026-12-04T15:00:00Z"
+    }
+  },
+  {
+    "id_produit": 2,
+    "slug": "sculpted-linen-blazer",
+    "nom": "Sculpted Linen Blazer",
+    "description": "Blazer en lin à la coupe structurée.",
+    "categorie": "Jackets",
+    "marque": "VESTIA",
+    "prix_centimes": 18900,
+    "devise": "EUR",
+    "statut": "actif",
+    "attributs": {
+      "matiere": "Lin",
+      "coupe": "Structuree"
+    },
+    "images": [
+      {
+        "url": "https://images.unsplash.com/photo-1654254124839-851f6103d1f2?auto=format&fit=crop&w=1200&q=85",
+        "texte_alternatif": "Blazer en lin couleur avoine",
+        "ordre": 0
+      },
+      {
+        "url": "https://images.unsplash.com/photo-1654254124804-ff11a2db81ed?auto=format&fit=crop&w=1200&q=85",
+        "texte_alternatif": "Deuxième vue du blazer en lin",
+        "ordre": 1
+      }
+    ],
+    "variantes": [
+      {
+        "sku": "VST-002-AV-M",
+        "taille": "M",
+        "couleur": "Oat",
+        "code_couleur": "#d8cbbb"
+      },
+      {
+        "sku": "VST-002-NO-M",
+        "taille": "M",
+        "couleur": "Noir",
+        "code_couleur": "#171717"
+      }
+    ],
+    "date_creation": {
+      "$date": "2026-12-04T15:00:00Z"
+    },
+    "date_mise_a_jour": {
+      "$date": "2026-12-04T15:00:00Z"
+    }
+  },
+  {
+    "id_produit": 3,
+    "slug": "fluid-column-skirt",
+    "nom": "Fluid Column Skirt",
+    "description": "Jupe longue fluide à la silhouette droite.",
+    "categorie": "Skirts",
+    "marque": "VESTIA",
+    "prix_centimes": 9800,
+    "devise": "EUR",
+    "statut": "actif",
+    "attributs": {
+      "matiere": "Tissu fluide",
+      "coupe": "Droite"
+    },
+    "images": [
+      {
+        "url": "https://images.unsplash.com/photo-1756887267535-6e25b59fe9c6?auto=format&fit=crop&w=1200&q=85",
+        "texte_alternatif": "Jupe longue couleur espresso",
+        "ordre": 0
+      },
+      {
+        "url": "https://images.unsplash.com/photo-1657980232483-286f048b2a08?auto=format&fit=crop&w=1200&q=85",
+        "texte_alternatif": "Deuxième vue de la jupe longue",
+        "ordre": 1
+      }
+    ],
+    "variantes": [
+      {
+        "sku": "VST-003-ES-M",
+        "taille": "M",
+        "couleur": "Espresso",
+        "code_couleur": "#56483d"
+      },
+      {
+        "sku": "VST-003-BE-M",
+        "taille": "M",
+        "couleur": "Beige",
+        "code_couleur": "#e5ded3"
+      }
+    ],
+    "date_creation": {
+      "$date": "2026-12-04T15:00:00Z"
+    },
+    "date_mise_a_jour": {
+      "$date": "2026-12-04T15:00:00Z"
+    }
+  }
+]

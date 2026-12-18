@@ -1,0 +1,244 @@
+@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500&family=Italiana&display=swap");
+@import "tailwindcss";
+
+@theme {
+  --font-serif: "Italiana", Georgia, serif;
+  --font-sans: "DM Sans", Arial, sans-serif;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+  body {
+    background: #faf9f6;
+    color: #171717;
+    font-family: "DM Sans", Arial, sans-serif;
+    font-weight: 400;
+  }
+  button,
+  a,
+  select {
+    cursor: pointer;
+  }
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible {
+    outline: 2px solid #b69b7d;
+    outline-offset: 3px;
+  }
+  ::selection {
+    background: #b69b7d;
+    color: white;
+  }
+}
+
+.font-serif {
+  font-family: "Italiana", Georgia, serif;
+}
+.section {
+  max-width: 1480px;
+  margin: 0 auto;
+  padding: 7rem 2.5rem;
+}
+.eyebrow {
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+.btn {
+  min-height: 48px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  padding: 0 1.6rem;
+  font-size: 10px;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  transition: 0.25s ease;
+}
+.btn:hover {
+  transform: translateY(-1px);
+  filter: brightness(0.96);
+}
+.input {
+  width: 100%;
+  border: 1px solid #d9d5cf;
+  background: #fffefb;
+  padding: 0.8rem 0.9rem;
+  font-size: 0.875rem;
+  outline: none;
+  transition: border-color 0.2s;
+}
+.input:focus {
+  border-color: #171717;
+}
+.input:disabled {
+  background: #f1eee9;
+  color: #77736d;
+}
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.6rem;
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  border: 1px solid currentColor;
+}
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+}
+.data-table th {
+  border-bottom: 1px solid #d9d5cf;
+  padding: 0.75rem 0.75rem 0.75rem 0;
+  text-align: left;
+  font-size: 9px;
+  font-weight: 400;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #77736d;
+}
+.data-table td {
+  border-bottom: 1px solid #eae7e2;
+  padding: 0.85rem 0.75rem 0.85rem 0;
+  vertical-align: middle;
+}
+.data-table .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.nav-link {
+  position: relative;
+  padding: 28px 0;
+  font-size: 10px;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: #4f4c47;
+}
+.nav-link:after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 21px;
+  width: 0;
+  height: 1px;
+  background: #171717;
+  transition: width 0.25s;
+}
+.nav-link:hover:after,
+.nav-link.active:after {
+  width: 100%;
+}
+.link-arrow {
+  align-items: center;
+  gap: 0.65rem;
+  border-bottom: 1px solid #171717;
+  padding-bottom: 0.35rem;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.fill-\[\#171717\] svg {
+  fill: #171717;
+}
+.ai-btn {
+  background-image: linear-gradient(
+    110deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.55) 45%,
+    transparent 70%
+  );
+  background-size: 220% 100%;
+}
+.ai-btn:hover {
+  animation: shimmer 1.2s linear infinite;
+}
+.toast {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #171717;
+  color: white;
+  padding: 15px 20px;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  box-shadow: 0 10px 40px #0003;
+  animation: toast-in 0.3s ease;
+}
+.loader {
+  height: 78px;
+  width: 78px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 1px solid #b69b7d;
+  animation: pulse 1.5s ease infinite;
+}
+.loading-bar {
+  width: 45%;
+  animation: progress 2.2s ease forwards;
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@keyframes pulse {
+  50% {
+    transform: scale(1.08);
+    box-shadow: 0 0 0 14px rgba(182, 155, 125, 0.12);
+  }
+}
+@keyframes progress {
+  from {
+    width: 5%;
+  }
+  to {
+    width: 96%;
+  }
+}
+
+@media (max-width: 767px) {
+  .section {
+    padding: 5rem 1.25rem;
+  }
+  .hero img {
+    object-position: 58% center;
+  }
+  .toast {
+    left: 16px;
+    right: 16px;
+    bottom: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *:before,
+  *:after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
